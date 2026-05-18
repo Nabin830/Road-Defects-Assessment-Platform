@@ -1,5 +1,6 @@
 from flask import Blueprint, request, jsonify
 from werkzeug.security import generate_password_hash, check_password_hash
+from flask_jwt_extended import create_access_token
 from database import db
 from models.user import User
 
@@ -57,10 +58,21 @@ def login():
     if not check_password_hash(user.password, password):
         return jsonify({"message": "Invalid email or password"}), 401
 
+    access_token = create_access_token(
+        identity=str(user.id),
+        additional_claims={
+            "role": user.role,
+            "name": user.name,
+            "email": user.email
+        }
+    )
+
     return jsonify({
         "message": "Login successful",
+        "token": access_token,
         "user": user.to_dict()
     }), 200
+
 
 @auth_bp.route("/contractors", methods=["GET"])
 def get_contractors():
@@ -69,6 +81,7 @@ def get_contractors():
     return jsonify({
         "contractors": [contractor.to_dict() for contractor in contractors]
     }), 200
+
 
 @auth_bp.route("/users", methods=["GET"])
 def get_users():

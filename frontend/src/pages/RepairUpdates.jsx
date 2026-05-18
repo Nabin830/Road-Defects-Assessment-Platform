@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import API from "../services/api";
+import StatusBadge from "./StatusBadge";
 
 function RepairUpdatesList({ defectId, usersMap = {} }) {
   const [updates, setUpdates] = useState([]);
@@ -25,32 +26,29 @@ function RepairUpdatesList({ defectId, usersMap = {} }) {
   }
 
   return (
-    <div style={{ marginTop: "12px" }}>
-      <h4>Repair Updates</h4>
+    <div style={{ marginTop: "16px" }}>
+      <h4 className="section-title">Repair Timeline</h4>
+      
 
       {updates.length === 0 ? (
         <p>No repair updates yet.</p>
       ) : (
-        updates.map((update) => (
-          <div
-            key={update.id}
-            style={{
-              border: "1px solid #ddd",
-              padding: "10px",
-              marginBottom: "8px",
-              borderRadius: "6px",
-            }}
-          >
-            <p><strong>Status:</strong> {update.repair_status}</p>
-            <p><strong>Note:</strong> {update.update_note}</p>
-            <p>
-              <strong>Updated By:</strong>{" "}
-              {usersMap[update.updated_by]
-                ? usersMap[update.updated_by].name
-                : `User ID ${update.updated_by}`}
-            </p>
-          </div>
-        ))
+        <div className="timeline">
+          {updates.map((update) => (
+            <div key={update.id} className="timeline-item">
+              <StatusBadge status={update.repair_status} />
+              <p className="timeline-note">
+                <strong>Note:</strong> {update.update_note}
+              </p>
+              <p className="timeline-meta">
+                Updated by:{" "}
+                {usersMap[update.updated_by]
+                  ? usersMap[update.updated_by].name
+                  : `User ID ${update.updated_by}`}
+              </p>
+            </div>
+          ))}
+        </div>
       )}
     </div>
   );

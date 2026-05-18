@@ -13,6 +13,7 @@ import Unauthorized from "./pages/Unauthorized";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AdminRoute from "./components/AdminRoute";
 import ContractorRoute from "./components/ContractorRoute";
+import DefectDetails from "./pages/DefectDetails";
 
 function AppContent() {
   const location = useLocation();
@@ -96,6 +97,14 @@ function AppContent() {
             </ContractorRoute>
           }
         />
+        <Route
+  path="/defects/:id"
+  element={
+    <ProtectedRoute>
+      <DefectDetails />
+    </ProtectedRoute>
+  }
+/>
       </Routes>
     </div>
   );

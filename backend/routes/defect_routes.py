@@ -5,6 +5,7 @@ from werkzeug.utils import secure_filename
 from database import db
 from models.defect import Defect
 from models.repair_update import RepairUpdate
+from utils.auth_helpers import role_required
 
 defect_bp = Blueprint("defect", __name__)
 
@@ -32,6 +33,9 @@ def create_defect():
     if image_file and image_file.filename:
         original_filename = secure_filename(image_file.filename)
         unique_filename = f"{uuid.uuid4().hex}_{original_filename}"
+
+        os.makedirs(current_app.config["UPLOAD_FOLDER"], exist_ok=True)
+
         upload_path = os.path.join(current_app.config["UPLOAD_FOLDER"], unique_filename)
         image_file.save(upload_path)
         image_filename = unique_filename
@@ -77,6 +81,7 @@ def get_my_defects(user_id):
 
 
 @defect_bp.route("/defects/<int:defect_id>/status", methods=["PUT"])
+@role_required("admin")
 def update_defect_status(defect_id):
     data = request.get_json()
     new_status = data.get("status")
@@ -99,6 +104,7 @@ def update_defect_status(defect_id):
 
 
 @defect_bp.route("/defects/<int:defect_id>/assign", methods=["PUT"])
+@role_required("admin")
 def assign_contractor(defect_id):
     data = request.get_json()
     contractor_id = data.get("assigned_to")
@@ -121,6 +127,7 @@ def assign_contractor(defect_id):
 
 
 @defect_bp.route("/assigned-defects/<int:contractor_id>", methods=["GET"])
+@role_required("contractor")
 def get_assigned_defects(contractor_id):
     defects = Defect.query.filter_by(assigned_to=contractor_id).order_by(Defect.id.desc()).all()
 
@@ -130,6 +137,7 @@ def get_assigned_defects(contractor_id):
 
 
 @defect_bp.route("/defects/<int:defect_id>/repair-updates", methods=["POST"])
+@role_required("contractor")
 def add_repair_update(defect_id):
     data = request.get_json()
 
@@ -141,6 +149,7 @@ def add_repair_update(defect_id):
         return jsonify({"message": "All fields are required"}), 400
 
     defect = Defect.query.get(defect_id)
+
     if not defect:
         return jsonify({"message": "Defect not found"}), 404
 
@@ -169,4 +178,16 @@ def get_repair_updates(defect_id):
 
     return jsonify({
         "repair_updates": [update.to_dict() for update in updates]
+    }), 200
+
+
+@defect_bp.route("/defects/<int:defect_id>", methods=["GET"])
+def get_defect_by_id(defect_id):
+    defect = Defect.query.get(defect_id)
+
+    if not defect:
+        return jsonify({"message": "Defect not found"}), 404
+
+    return jsonify({
+        "defect": defect.to_dict()
     }), 200
